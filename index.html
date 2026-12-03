@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stadium Cricket Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #0f172a;
+    }
+
+    .font-broadcast {
+      font-family: 'Oswald', 'Inter', sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .game-btn {
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.25);
+    }
+
+    .game-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.25);
+    }
+
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .live-dot {
+      animation: pulse-live 1.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-900">
+  <div id="app-shell" class="relative w-full min-h-screen flex flex-col justify-between bg-gradient-to-b from-sky-900 via-slate-900 to-slate-950">
+
+    <!-- TOP BROADCAST SCOREBUG HEADER -->
+    <header class="w-full z-20 px-2.5 sm:px-5 pt-2.5 pb-1.5">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 bg-white/95 backdrop-blur-md border border-white/70 shadow-xl rounded-2xl px-3 sm:px-4 py-2">
+        <!-- Left: Live Badge + Team & Score -->
+        <div class="flex items-center gap-2.5 sm:gap-3.5">
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
+            <span>LIVE</span>
+          </div>
+
+          <div class="flex items-baseline gap-2">
+            <span id="hud-batting-team" class="font-broadcast text-lg sm:text-xl font-bold text-slate-900 uppercase">IND</span>
+            <span id="hud-score" class="font-broadcast text-2xl sm:text-3xl font-bold text-emerald-700">0/0</span>
+            <span id="hud-overs" class="text-xs sm:text-sm font-bold text-slate-600">(0.0 Ov)</span>
+          </div>
+
+          <div id="hud-target-pill" class="hidden md:flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold">
+            Target: --
+          </div>
+        </div>
+
+        <!-- Center: C RR, Batter & Bowler -->
+        <div class="hidden lg:flex items-center gap-4 text-xs font-semibold text-slate-700">
+          <div>CRR: <span id="hud-crr" class="font-bold text-slate-900">0.00</span></div>
+          <div id="hud-rrr-wrap" class="hidden">RRR: <span id="hud-rrr" class="font-bold text-rose-700">0.00</span></div>
+          <div class="h-4 w-px bg-slate-200"></div>
+          <div>Batter: <span id="hud-batter" class="font-bold text-slate-900">R. Sharma</span></div>
+          <div>Bowler: <span id="hud-bowler" class="font-bold text-slate-900">M. Starc</span></div>
+        </div>
+
+        <!-- Right: Wallet, UID & Quick Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span id="hud-config-label" class="hidden 2xl:inline-block text-[11px] font-bold text-slate-500">India XI · 5 Ov · Green · Pro</span>
+          <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-extrabold">
+            <span id="hud-gold-pill" class="px-2 py-1 rounded-xl bg-amber-100 text-amber-900 border border-amber-300">Gold: 2500</span>
+            <span id="hud-dia-pill" class="px-2 py-1 rounded-xl bg-cyan-100 text-cyan-900 border border-cyan-300">Dia: 500</span>
+            <span id="hud-uid-pill" class="px-2 py-1 rounded-xl bg-slate-100 text-slate-800 border border-slate-200">UID: 1004589</span>
+          </div>
+          <button id="btn-home" type="button" class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 cursor-pointer">
+            Home
+          </button>
+          <button id="btn-setup" type="button" class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 cursor-pointer">
+            Setup
+          </button>
+          <button id="btn-restart" type="button" class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">
+            Restart
+          </button>
+          <button id="btn-sound" type="button" class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 cursor-pointer">
+            Sound: ON
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN STADIUM CANVAS AREA -->
+    <main class="relative flex-1 w-full max-w-6xl mx-auto px-2.5 sm:px-5 py-1.5 flex flex-col justify-center">
+      <div class="relative w-full h-[60vh] sm:h-[66vh] min-h-[380px] rounded-3xl overflow-hidden shadow-2xl border-2 border-white/20 bg-emerald-950">
+        <canvas id="cricket-canvas"></canvas>
+
+        <!-- Top-Left Delivery & Role Badge -->
+        <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
+          <div id="delivery-badge" class="px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-sm text-amber-300 border border-amber-400/30 text-xs font-bold tracking-wide">
+            FAST YORKER · 146 KPH
+          </div>
+          <div id="innings-badge" class="px-3 py-1 rounded-full bg-white/90 backdrop-blur-sm text-slate-900 text-xs font-extrabold shadow">
+            1st Innings · Batting
+          </div>
+        </div>
+
+        <!-- Top-Right Recent Balls Strip -->
+        <div class="pointer-events-none absolute top-3 right-3 flex items-center gap-1.5 bg-slate-950/70 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-white/15">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300 mr-1">This Over</span>
+          <div id="recent-balls" class="flex items-center gap-1"></div>
+        </div>
+
+        <!-- Center Broadcast Callout Banner (SIX!, FOUR!, WICKET!, etc.) -->
+        <div id="callout-banner" class="pointer-events-none absolute inset-x-0 top-14 flex justify-center opacity-0 transition-all duration-200 transform -translate-y-2">
+          <div id="callout-text" class="font-broadcast text-3xl sm:text-5xl font-bold uppercase px-6 py-1.5 rounded-2xl bg-slate-950/85 text-amber-400 border-2 border-amber-400/60 shadow-2xl tracking-wider">
+            SIX!
+          </div>
+        </div>
+
+        <!-- Bottom-Center Live Feedback Pill -->
+        <div class="pointer-events-none absolute bottom-3 inset-x-0 flex justify-center px-3">
+          <div id="feedback-pill" class="px-4 py-1.5 rounded-full bg-slate-950/80 backdrop-blur-md text-white text-xs sm:text-sm font-semibold border border-white/15 shadow-lg text-center">
+            Move cursor/finger to aim shot · Click/Tap or Space/Arrows to swing!
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM TACTICAL CONTROLS BAR (BATTING + BOWLING) -->
+    <footer class="w-full z-20 px-2.5 sm:px-5 pb-3 pt-1">
+      <div class="max-w-6xl mx-auto bg-white/95 backdrop-blur-md border border-white/70 shadow-xl rounded-2xl px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Batting Controls -->
+        <div id="batting-controls" class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">Bat</span>
+          <button id="btn-shot-ground" type="button" class="game-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+            Ground Drive <span class="hidden sm:inline text-emerald-100 font-semibold">(Click / Space)</span>
+          </button>
+          <button id="btn-shot-loft" type="button" class="game-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">
+            Lofted Hit <span class="hidden sm:inline font-semibold">(Shift / W / Up)</span>
+          </button>
+          <div class="hidden sm:flex items-center gap-1 text-xs font-bold text-slate-600 ml-1">
+            <button id="btn-aim-left" type="button" class="game-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer" title="Aim Leg Side">◀ Leg</button>
+            <button id="btn-aim-center" type="button" class="game-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer" title="Straight">●</button>
+            <button id="btn-aim-right" type="button" class="game-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer" title="Aim Off Side">Off ▶</button>
+          </div>
+        </div>
+
+        <!-- Bowling Controls (Active when Player Team is Bowling) -->
+        <div id="bowling-controls" class="hidden flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 mr-1">Bowl (IND)</span>
+          <button id="btn-bowl-release" type="button" class="game-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">
+            Bowl Delivery <span class="hidden sm:inline text-blue-100 font-semibold">(Space / Click Pitch)</span>
+          </button>
+          <button id="btn-bowl-line" type="button" class="game-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">
+            Line: <span id="bowl-line-label">Good Length</span>
+          </button>
+          <button id="btn-bowl-type" type="button" class="game-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-100 hover:bg-indigo-200 text-indigo-950 cursor-pointer">
+            Type: <span id="bowl-type-label">Fast Yorker</span>
+          </button>
+        </div>
+
+        <!-- Right: Next Ball / Innings Action -->
+        <div class="flex items-center gap-2 ml-auto">
+          <div id="next-ball-countdown" class="text-xs font-bold text-slate-500">Ready for ball</div>
+          <button id="btn-next-ball" type="button" class="game-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">
+            Next Ball ▶
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- GOLDEN HOUR HOME SCREEN OVERLAY -->
+    <div id="home-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
+      <div class="bg-gradient-to-br from-amber-50 via-white to-sky-50 rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-white my-auto">
+        <!-- Top Profile, Level, Rank, UID & Wallet Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-xs font-extrabold uppercase tracking-wider shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-slate-950 live-dot"></span>
+              <span id="home-profile-name">Rohan Sharma</span>
+            </span>
+            <span id="home-level-badge" class="px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-extrabold">Lv. 12</span>
+            <span id="home-rank-badge" class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-extrabold">Legend I</span>
+            <span id="home-uid-badge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-extrabold">UID: 1004589</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs font-extrabold">
+            <span id="home-gold-val" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-950 border border-amber-300">Gold: 2500</span>
+            <span id="home-dia-val" class="px-2.5 py-1 rounded-xl bg-cyan-100 text-cyan-950 border border-cyan-300">Diamonds: 500</span>
+          </div>
+        </div>
+
+        <!-- Title & Mode Banner -->
+        <div class="mt-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h1 class="font-broadcast text-3xl sm:text-4xl font-bold text-slate-900 uppercase tracking-wide leading-none">
+              Stadium Cricket Pro
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Indian Team (<span id="home-team-display" class="font-bold text-blue-700">India XI</span>) · 11 Players · Evo Bat Lv.1–7 · Guild & FvF Arena
+            </p>
+          </div>
+          <span id="home-mode-tag" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-extrabold uppercase">
+            Mode: Solo vs CPU
+          </span>
+        </div>
+
+        <!-- Hub Navigation Tabs -->
+        <div class="mt-4 flex flex-wrap gap-1.5" id="home-hub-tabs">
+          <button type="button" data-hub-tab="match" class="hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white cursor-pointer">Match & Team</button>
+          <button type="button" data-hub-tab="armory" class="hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Bats & Evo (Lv.7)</button>
+          <button type="button" data-hub-tab="characters" class="hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Characters & Sens</button>
+          <button type="button" data-hub-tab="events" class="hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Events</button>
+          <button type="button" data-hub-tab="social" class="hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Guild & Friend vs Friend</button>
+          <button type="button" data-hub-tab="admin" class="hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-200 hover:bg-rose-200 cursor-pointer">Admin</button>
+        </div>
+
+        <!-- TAB 1: MATCH & TEAM -->
+        <div id="hub-panel-match" class="hub-panel mt-3 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="home-team-name" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Indian Team Name
+              </label>
+              <input
+                id="home-team-name"
+                type="text"
+                maxlength="24"
+                value="India XI"
+                class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none text-xs sm:text-sm font-bold text-slate-900 bg-white"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Match Format
+              </label>
+              <div class="grid grid-cols-2 gap-1.5" id="home-match-mode-group">
+                <button type="button" data-match-mode="solo" class="match-mode-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900">
+                  Solo vs AI
+                </button>
+                <button type="button" data-match-mode="fvf" class="match-mode-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-slate-200 text-slate-700">
+                  Friend vs Friend
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Preferred Role
+              </label>
+              <div class="grid grid-cols-2 gap-1.5" id="home-role-group">
+                <button type="button" data-role="bat" class="home-role-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900">
+                  Bat First
+                </button>
+                <button type="button" data-role="bowl" class="home-role-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-slate-200 text-slate-700">
+                  Bowl First
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 11 Players Preview Strip -->
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/90">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Indian Playing XI (11 Players)</span>
+              <span id="home-opponent-label" class="text-[11px] font-bold text-blue-700">vs Australia XI</span>
+            </div>
+            <div id="home-squad-list" class="flex flex-wrap gap-1.5 text-[11px] font-semibold text-slate-700"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: BATS & EVO BAT (LEVEL 1 TO 7 WITH DIAMONDS) -->
+        <div id="hub-panel-armory" class="hub-panel hidden mt-3 bg-white rounded-2xl p-3.5 border border-slate-200/90 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Evo Dragon Blaze Bat (Max Level 7)</div>
+              <div class="text-[11px] text-slate-500">Diamonds se Evo Bat ko Level 7 tak upgrade karein — har level par power, sweet-spot aur aura badhta hai!</div>
+            </div>
+            <span id="evo-bat-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-xs font-extrabold">
+              Evo Bat Lv. 1 / 7
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50/80 border border-amber-200 rounded-xl p-3">
+            <div>
+              <div id="evo-next-cost-label" class="text-xs font-extrabold text-slate-900">Next Upgrade: Lv. 2 · Cost: 80 Diamonds</div>
+              <div id="evo-bonus-label" class="text-[11px] font-semibold text-emerald-800">Combined Power Bonus: +12% · Swing Sens: 1.00x</div>
+            </div>
+            <button id="btn-upgrade-evo" type="button" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold uppercase tracking-wider shadow cursor-pointer">
+              Upgrade Evo (Diamonds)
+            </button>
+          </div>
+
+          <div id="bat-list-container" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- TAB 3: CHARACTERS & SENSITIVITY -->
+        <div id="hub-panel-characters" class="hub-panel hidden mt-3 bg-white rounded-2xl p-3.5 border border-slate-200/90 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Characters & Aim/Swing Sensitivity</div>
+            <span id="active-char-label" class="text-xs font-extrabold text-blue-700">Active: Virat (Cover Drive & Timing Ace)</span>
+          </div>
+          <div id="character-list-container" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+
+          <div class="pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>Pointer / Aim Sensitivity</span>
+                <span id="sens-aim-val" class="text-emerald-700 font-extrabold">1.00x</span>
+              </div>
+              <input id="slider-sens-aim" type="range" min="0.5" max="2.2" step="0.05" value="1.0" class="w-full accent-emerald-600 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>Swing & Timing Sensitivity</span>
+                <span id="sens-swing-val" class="text-blue-700 font-extrabold">1.00x</span>
+              </div>
+              <input id="slider-sens-swing" type="range" min="0.6" max="2.0" step="0.05" value="1.0" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: EVENTS -->
+        <div id="hub-panel-events" class="hub-panel hidden mt-3 bg-white rounded-2xl p-3.5 border border-slate-200/90 space-y-2.5">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Live Stadium Events & Rewards</div>
+          <div id="events-list-container" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 5: GUILD & FRIEND VS FRIEND -->
+        <div id="hub-panel-social" class="hub-panel hidden mt-3 bg-white rounded-2xl p-3.5 border border-slate-200/90 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+              <div class="text-xs font-extrabold uppercase text-slate-800">Create / Update Guild</div>
+              <input id="guild-name-input" type="text" maxlength="22" placeholder="Guild Name (e.g. Bharat Warriors)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold" />
+              <input id="guild-tag-input" type="text" maxlength="5" placeholder="Tag (e.g. BHR)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold uppercase" />
+              <button id="btn-create-guild" type="button" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer">
+                Save Guild
+              </button>
+              <div id="guild-status-text" class="text-[11px] font-bold text-indigo-900">Guild: Bharat Strikers [BHR] · Lv. 4</div>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+              <div class="text-xs font-extrabold uppercase text-slate-800">Friend vs Friend (UID Lobby)</div>
+              <input id="friend-uid-input" type="text" maxlength="14" placeholder="Friend UID (e.g. 2098412)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold" />
+              <input id="friend-name-input" type="text" maxlength="20" placeholder="Friend Team Name (e.g. Mumbai Challengers)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold" />
+              <button id="btn-enable-fvf" type="button" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
+                Set Friend vs Friend Match
+              </button>
+              <div id="fvf-status-text" class="text-[11px] font-bold text-emerald-900">Current Opponent: Australia XI</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: ADMIN PANEL (PASSWORD: Hellomy125) -->
+        <div id="hub-panel-admin" class="hub-panel hidden mt-3 bg-rose-50/70 rounded-2xl p-3.5 border border-rose-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-rose-950">Admin Control Room</div>
+            <span id="admin-auth-badge" class="px-2.5 py-0.5 rounded-full bg-rose-200 text-rose-950 text-[11px] font-extrabold">Locked</span>
+          </div>
+
+          <div id="admin-login-box" class="flex flex-wrap items-center gap-2">
+            <input
+              id="admin-password-input"
+              type="password"
+              placeholder="Enter Admin Password"
+              class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-rose-300 bg-white text-xs font-bold"
+            />
+            <button id="btn-admin-login" type="button" class="px-4 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-extrabold cursor-pointer">
+              Unlock Admin
+            </button>
+          </div>
+
+          <div id="admin-controls-box" class="hidden space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="admin-target-uid" type="text" placeholder="Target UID (e.g. 1004589)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold" />
+              <input id="admin-login-player-name" type="text" placeholder="Login As Player Name" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold" />
+              <button id="btn-admin-login-id" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
+                Login To This ID
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button id="btn-admin-give-dia" type="button" class="py-1.5 px-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-extrabold cursor-pointer">
+                +5000 Diamonds
+              </button>
+              <button id="btn-admin-give-gold" type="button" class="py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">
+                +25000 Gold
+              </button>
+              <button id="btn-admin-max-evo" type="button" class="py-1.5 px-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-extrabold cursor-pointer">
+                Max Evo Bat Lv.7
+              </button>
+              <button id="btn-admin-max-rank" type="button" class="py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold cursor-pointer">
+                Lv.99 & Grandmaster
+              </button>
+              <button id="btn-admin-unlock-all" type="button" class="py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold cursor-pointer">
+                Unlock All Items
+              </button>
+            </div>
+            <div id="admin-feedback-msg" class="text-xs font-bold text-rose-950"></div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-200/80">
+          <button id="btn-home-setup" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer">
+            Overs / Pitch / Difficulty
+          </button>
+          <button id="btn-start-match" type="button" class="font-broadcast px-6 py-3 rounded-xl text-sm sm:text-base font-bold uppercase tracking-wider bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 text-white shadow-lg shadow-emerald-700/30 cursor-pointer">
+            Toss & Play Match
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOSS MODAL -->
+    <div id="toss-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600">Coin Toss</span>
+          <span id="toss-matchup-label" class="text-xs font-bold text-slate-500">India XI vs Australia XI</span>
+        </div>
+        <h2 class="font-broadcast text-2xl font-bold text-slate-900 uppercase">Match Toss</h2>
+        <p class="text-xs text-slate-600 mt-1">Apni call chunein — Heads ya Tails — aur coin flip karein!</p>
+
+        <div class="mt-4 flex flex-col items-center justify-center py-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div id="toss-coin-visual" class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 border-4 border-amber-200 shadow-xl flex items-center justify-center font-broadcast text-xl font-bold text-slate-950">
+            IND
+          </div>
+          <div id="toss-status-text" class="mt-3 text-xs sm:text-sm font-extrabold text-slate-800 text-center px-3">
+            Select Heads or Tails to flip the coin
+          </div>
+        </div>
+
+        <div id="toss-call-buttons" class="mt-4 grid grid-cols-2 gap-2.5">
+          <button id="btn-toss-heads" type="button" class="py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">
+            Heads (H)
+          </button>
+          <button id="btn-toss-tails" type="button" class="py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+            Tails (T)
+          </button>
+        </div>
+
+        <div id="toss-choice-buttons" class="hidden mt-4 grid grid-cols-2 gap-2.5">
+          <button id="btn-toss-bat" type="button" class="py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+            Bat First
+          </button>
+          <button id="btn-toss-bowl" type="button" class="py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">
+            Bowl First
+          </button>
+        </div>
+
+        <div id="toss-start-wrap" class="hidden mt-3">
+          <button id="btn-toss-start-innings" type="button" class="w-full py-3 rounded-xl font-broadcast text-base font-bold uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">
+            Start Innings ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATCH SETUP MODAL -->
+    <div id="setup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-broadcast text-2xl font-bold text-slate-900 uppercase">Match Setup</h2>
+          <button id="btn-close-setup" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer">✕</button>
+        </div>
+
+        <div class="space-y-4 text-sm">
+          <div>
+            <label for="setup-team-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Indian Team Name</label>
+            <input
+              id="setup-team-name"
+              type="text"
+              maxlength="24"
+              value="India XI"
+              class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none text-sm font-bold text-slate-900"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Overs</label>
+            <div class="grid grid-cols-4 gap-2" id="setup-overs-group">
+              <button type="button" data-overs="1" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700">1 Ov</button>
+              <button type="button" data-overs="2" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700">2 Ov</button>
+              <button type="button" data-overs="3" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700">3 Ov</button>
+              <button type="button" data-overs="5" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900">5 Ov</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Pitch Condition</label>
+            <div class="grid grid-cols-3 gap-2" id="setup-pitch-group">
+              <button type="button" data-pitch="green" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900">Green</button>
+              <button type="button" data-pitch="dry" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700">Dry / Spin</button>
+              <button type="button" data-pitch="flat" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700">Flat Batting</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Difficulty</label>
+            <div class="grid grid-cols-3 gap-2" id="setup-diff-group">
+              <button type="button" data-diff="club" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700">Club</button>
+              <button type="button" data-diff="pro" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900">Pro</button>
+              <button type="button" data-diff="legend" class="setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700">Legend</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-end gap-2.5">
+          <button id="btn-setup-toss" type="button" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-amber-100 hover:bg-amber-200 text-amber-950 cursor-pointer">
+            Toss
+          </button>
+          <button id="btn-apply-setup" type="button" class="px-5 py-2.5 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 cursor-pointer">
+            Start New Match
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INNINGS / MATCH RECAP MODAL -->
+    <div id="recap-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 text-center">
+        <div id="recap-kicker" class="text-xs font-extrabold uppercase tracking-widest text-amber-600">1st Innings Complete</div>
+        <h2 id="recap-title" class="font-broadcast text-3xl font-bold text-slate-900 uppercase mt-1">Target Set: 42 Runs</h2>
+        <p id="recap-subtitle" class="text-sm text-slate-600 mt-1.5">Now chase the target before overs or wickets run out!</p>
+
+        <div class="my-5 grid grid-cols-3 gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+          <div>
+            <div class="text-[11px] font-bold uppercase text-slate-400">Runs</div>
+            <div id="recap-runs" class="font-broadcast text-2xl font-bold text-slate-900">41</div>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase text-slate-400">Wickets</div>
+            <div id="recap-wickets" class="font-broadcast text-2xl font-bold text-rose-600">2</div>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase text-slate-400">Overs</div>
+            <div id="recap-overs" class="font-broadcast text-2xl font-bold text-emerald-700">3.0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+          <button id="btn-recap-primary" type="button" class="flex-1 py-3 px-4 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 cursor-pointer">
+            Start 2nd Innings
+          </button>
+          <button id="btn-recap-home" type="button" class="py-3 px-4 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">
+            Home
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function safeNum(v, fallback = 0) {
+        return Number.isFinite(v) ? v : fallback;
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) this.ensureContext();
+          return this.enabled;
+        }
+
+        playBatHit(power = 0.8) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const baseFreq = 135 + power * 95;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
+
+          gain.gain.setValueAtTime(Math.min(0.45, 0.18 + power * 0.25), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+
+          const bufferSize = Math.floor(ctx.sampleRate * 0.06);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1100 + power * 900, now);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.22 * power, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now);
+        }
+
+        playBoundary(runs = 4) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = runs === 6 ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const t0 = now + idx * 0.075;
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.14, t0);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.24);
+          });
+        }
+
+        playWicket() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [220, 165, 110].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            const t0 = now + i * 0.08;
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.16, t0);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.2);
+          });
+        }
+      }
+
+      const TEAMS = {
+        IND: {
+          name: 'India XI',
+          short: 'IND',
+          primary: '#1d4ed8',
+          secondary: '#38bdf8',
+          batters: [
+            'R. Sharma', 'V. Kohli', 'S. Gill', 'S. Iyer', 'KL Rahul',
+            'H. Pandya', 'R. Jadeja', 'A. Patel', 'R. Ashwin', 'J. Bumrah', 'M. Siraj'
+          ],
+          bowlers: ['J. Bumrah', 'M. Siraj', 'H. Pandya', 'R. Jadeja', 'A. Patel', 'R. Ashwin']
+        },
+        AUS: {
+          name: 'Australia XI',
+          short: 'AUS',
+          primary: '#eab308',
+          secondary: '#15803d',
+          batters: [
+            'T. Head', 'D. Warner', 'M. Marsh', 'S. Smith', 'G. Maxwell',
+            'A. Carey', 'M. Starc', 'P. Cummins', 'J. Hazlewood', 'A. Zampa', 'N. Lyon'
+          ],
+          bowlers: ['M. Starc', 'P. Cummins', 'J. Hazlewood', 'A. Zampa', 'G. Maxwell', 'M. Marsh']
+        }
+      };
+
+      const DELIVERY_TYPES = [
+        { id: 'yorker', label: 'FAST YORKER', speed: 1.08, kph: 147, bounce: 0.24, swing: 0.12, color: '#f43f5e' },
+        { id: 'bouncer', label: 'SHORT BOUNCER', speed: 1.0, kph: 142, bounce: 0.85, swing: 0.08, color: '#f59e0b' },
+        { id: 'outswing', label: 'LATE OUTSWINGER', speed: 0.96, kph: 138, bounce: 0.45, swing: 0.34, color: '#38bdf8' },
+        { id: 'inswing', label: 'INCOMING SEAMER', speed: 0.98, kph: 140, bounce: 0.42, swing: -0.32, color: '#a78bfa' },
+        { id: 'offspin', label: 'SPINNER BREAK', speed: 0.82, kph: 94, bounce: 0.56, swing: 0.26, color: '#34d399' }
+      ];
+
+      class CricketGame {
+        constructor() {
+          this.canvas = document.getElementById('cricket-canvas');
+          this.ctx = this.canvas.getContext('2d');
+          this.sound = new SoundEngine();
+
+          this.config = {
+            overs: 5,
+            pitch: 'green',
+            difficulty: 'pro',
+            startRole: 'bat',
+            userTeamName: 'India XI',
+            matchMode: 'solo',
+            friendUid: '2098412',
+            friendTeamName: 'Mumbai Challengers'
+          };
+
+          this.playerAccount = {
+            name: 'Rohan Sharma',
+            uid: '1004589',
+            level: 12,
+            rank: 'Legend I',
+            gold: 2500,
+            diamonds: 500,
+            evoBatLevel: 1,
+            selectedBatId: 'evo-dragon',
+            unlockedBats: ['classic-willow', 'evo-dragon'],
+            selectedCharId: 'virat',
+            unlockedChars: ['virat', 'rohit'],
+            sensAim: 1.0,
+            sensSwing: 1.0,
+            guildName: 'Bharat Strikers',
+            guildTag: 'BHR',
+            guildLevel: 4,
+            claimedEvents: []
+          };
+
+          this.batsCatalog = [
+            { id: 'classic-willow', name: 'English Willow Pro', power: 1.0, priceGold: 0, priceDia: 0 },
+            { id: 'evo-dragon', name: 'Evo Dragon Blaze Bat', power: 1.12, priceGold: 0, priceDia: 0, isEvo: true },
+            { id: 'titan-carbon', name: 'Titanium Strike Bat', power: 1.24, priceGold: 4000, priceDia: 180 }
+          ];
+
+          this.charactersCatalog = [
+            { id: 'virat', name: 'Virat', role: 'Cover Drive & Timing Ace', powerBonus: 0.08, priceGold: 0, priceDia: 0 },
+            { id: 'rohit', name: 'Rohit', role: 'Six-Hitter & Loft Specialist', powerBonus: 0.1, priceGold: 2000, priceDia: 0 },
+            { id: 'bumrah', name: 'Jasprit', role: 'Yorker & Swing Master', powerBonus: 0.12, priceGold: 0, priceDia: 220 }
+          ];
+
+          this.eventsCatalog = [
+            { id: 'ev-golden-hour', title: 'Golden Hour Stadium Cup', desc: 'Play & claim daily broadcast pack', rewardGold: 800, rewardDia: 60 },
+            { id: 'ev-evo-surge', title: 'Evo Bat Diamond Surge', desc: 'Special event drop for Evo Bat upgrades', rewardGold: 500, rewardDia: 120 },
+            { id: 'ev-india-xi', title: 'Indian XI Glory Challenge', desc: 'Celebrate 11-player Indian squad', rewardGold: 1500, rewardDia: 90 }
+          ];
+
+          this.adminUnlocked = false;
+          this.pendingConfig = Object.assign({}, this.config);
+
+          this.tossState = {
+            call: null,
+            winner: null,
+            decision: null
+          };
+
+          this.bowlingManual = {
+            lineIndex: 1,
+            lines: [
+              { label: 'Full / Yorker', yNorm: 0.76 },
+              { label: 'Good Length', yNorm: 0.56 },
+              { label: 'Short Pitch', yNorm: 0.34 }
+            ],
+            typeIndex: 0
+          };
+
+          this.width = 960;
+          this.height = 540;
+          this.dpr = 1;
+          this.boundaryRadius = 215;
+          this.stadiumCenter = { x: 480, y: 295 };
+
+          this.inningsNumber = 1;
+          this.targetRuns = null;
+          this.battingTeamKey = 'IND';
+          this.bowlingTeamKey = 'AUS';
+          this.runs = 0;
+          this.wickets = 0;
+          this.ballsBowled = 0;
+          this.thisOverBalls = [];
+          this.matchOver = false;
+          this.awaitingNextBall = false;
+          this.autoNextTimer = 0;
+
+          this.phase = 'IDLE';
+          this.phaseTimer = 0;
+          this.currentDelivery = DELIVERY_TYPES[0];
+          this.pitchSpot = { x: 0, y: 0.55 };
+
+          this.ball = {
+            x: 0,
+            y: 0,
+            z: 0,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            bounced: false,
+            hitByBat: false,
+            trail: []
+          };
+
+          this.aimDir = 0;
+          this.batSwing = {
+            active: false,
+            timer: 0,
+            duration: 0.24,
+            loft: false,
+            aimDir: 0,
+            hasConnected: false
+          };
+
+          this.fielders = [];
+          this.chasingFielder = null;
+          this.particles = [];
+          this.calloutTimer = 0;
+          this.lastFrameTime = performance.now();
+
+          this.initFielders();
+          this.applyTeamName(this.config.userTeamName);
+          this.initInnings(1, null);
+          this.renderHomeSquadPreview();
+          this.renderHubSections();
+          this.syncAccountHUD();
+          this.bindEvents();
+          this.handleResize();
+          this.prepareNextDelivery();
+        }
+
+        isPlayerBatting() {
+          return this.battingTeamKey === 'IND';
+        }
+
+        applyTeamName(newName) {
+          const raw = typeof newName === 'string' ? newName : '';
+          const cleaned = raw.trim() || 'India XI';
+          this.config.userTeamName = cleaned;
+          TEAMS.IND.name = cleaned;
+          const homeInput = document.getElementById('home-team-name');
+          const setupInput = document.getElementById('setup-team-name');
+          const tossMatchup = document.getElementById('toss-matchup-label');
+          const homeTeamDisplay = document.getElementById('home-team-display');
+          if (homeInput && homeInput.value !== cleaned) homeInput.value = cleaned;
+          if (setupInput && setupInput.value !== cleaned) setupInput.value = cleaned;
+          if (homeTeamDisplay) homeTeamDisplay.textContent = cleaned;
+          if (tossMatchup) tossMatchup.textContent = `${cleaned} vs ${this.getOpponentTeamName()}`;
+        }
+
+        getOpponentTeamName() {
+          if (this.config.matchMode === 'fvf') {
+            return (this.config.friendTeamName || 'Friend XI').trim();
+          }
+          return TEAMS.AUS.name;
+        }
+
+        getEvoMultiplier() {
+          const evoStepBoost = (this.playerAccount.evoBatLevel - 1) * 0.045;
+          const activeBat = this.batsCatalog.find((b) => b.id === this.playerAccount.selectedBatId) || this.batsCatalog[0];
+          const activeChar =
+            this.charactersCatalog.find((c) => c.id === this.playerAccount.selectedCharId) || this.charactersCatalog[0];
+          return activeBat.power + activeChar.powerBonus + evoStepBoost;
+        }
+
+        syncAccountHUD() {
+          const acc = this.playerAccount;
+          const setText = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+          };
+          setText('hud-gold-pill', `Gold: ${acc.gold}`);
+          setText('hud-dia-pill', `Dia: ${acc.diamonds}`);
+          setText('hud-uid-pill', `UID: ${acc.uid}`);
+
+          setText('home-profile-name', acc.name);
+          setText('home-level-badge', `Lv. ${acc.level}`);
+          setText('home-rank-badge', acc.rank);
+          setText('home-uid-badge', `UID: ${acc.uid}`);
+          setText('home-gold-val', `Gold: ${acc.gold}`);
+          setText('home-dia-val', `Diamonds: ${acc.diamonds}`);
+
+          const oppName = this.getOpponentTeamName();
+          TEAMS.AUS.name = oppName;
+          setText('home-opponent-label', this.config.matchMode === 'fvf' ? `vs ${oppName} (UID: ${this.config.friendUid})` : `vs ${oppName}`);
+          setText(
+            'home-mode-tag',
+            this.config.matchMode === 'fvf' ? `Mode: Friend vs Friend (${this.config.friendUid})` : 'Mode: Solo vs CPU'
+          );
+          setText('guild-status-text', `Guild: ${acc.guildName} [${acc.guildTag}] · Lv. ${acc.guildLevel}`);
+          setText('fvf-status-text', `Current Opponent: ${oppName} (UID: ${this.config.friendUid})`);
+
+          const evoCost = acc.evoBatLevel < 7 ? acc.evoBatLevel * 80 : 0;
+          setText('evo-bat-badge', `Evo Bat Lv. ${acc.evoBatLevel} / 7`);
+          setText(
+            'evo-next-cost-label',
+            acc.evoBatLevel < 7
+              ? `Next Upgrade: Lv. ${acc.evoBatLevel + 1} · Cost: ${evoCost} Diamonds`
+              : 'MAX LEVEL 7 REACHED! Full Dragon Aura Active'
+          );
+          const pct = Math.round((this.getEvoMultiplier() - 1) * 100);
+          setText('evo-bonus-label', `Combined Power Bonus: +${Math.max(0, pct)}% · Swing Sens: ${acc.sensSwing.toFixed(2)}x`);
+
+          const activeChar =
+            this.charactersCatalog.find((c) => c.id === acc.selectedCharId) || this.charactersCatalog[0];
+          setText('active-char-label', `Active: ${activeChar.name} (${activeChar.role})`);
+        }
+
+        renderHubSections() {
+          this.syncAccountHUD();
+
+          const batContainer = document.getElementById('bat-list-container');
+          if (batContainer) {
+            batContainer.innerHTML = '';
+            this.batsCatalog.forEach((bat) => {
+              const unlocked = this.playerAccount.unlockedBats.includes(bat.id);
+              const selected = this.playerAccount.selectedBatId === bat.id;
+              const card = document.createElement('div');
+              card.className = `p-2.5 rounded-xl border text-xs flex flex-col justify-between gap-2 ${
+                selected ? 'border-emerald-600 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'
+              }`;
+              const costText = unlocked
+                ? selected
+                  ? 'Equipped'
+                  : 'Equip Bat'
+                : bat.priceDia > 0
+                ? `Buy (${bat.priceDia} Dia)`
+                : `Buy (${bat.priceGold} Gold)`;
+
+              card.innerHTML = `
+                <div>
+                  <div class="font-extrabold text-slate-900">${bat.name}</div>
+                  <div class="text-[11px] text-slate-600">Base Power: ${bat.power.toFixed(2)}x</div>
+                </div>
+                <button type="button" data-bat-id="${bat.id}" class="bat-action-btn py-1.5 px-2.5 rounded-lg font-extrabold text-[11px] cursor-pointer ${
+                  selected
+                    ? 'bg-emerald-700 text-white'
+                    : unlocked
+                    ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                    : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                }">${costText}</button>
+              `;
+              batContainer.appendChild(card);
+            });
+          }
+
+          const charContainer = document.getElementById('character-list-container');
+          if (charContainer) {
+            charContainer.innerHTML = '';
+            this.charactersCatalog.forEach((ch) => {
+              const unlocked = this.playerAccount.unlockedChars.includes(ch.id);
+              const selected = this.playerAccount.selectedCharId === ch.id;
+              const card = document.createElement('div');
+              card.className = `p-2.5 rounded-xl border text-xs flex flex-col justify-between gap-2 ${
+                selected ? 'border-blue-600 bg-blue-50/70' : 'border-slate-200 bg-slate-50'
+              }`;
+              const btnLabel = unlocked
+                ? selected
+                  ? 'Selected'
+                  : 'Select Character'
+                : ch.priceDia > 0
+                ? `Unlock (${ch.priceDia} Dia)`
+                : `Unlock (${ch.priceGold} Gold)`;
+
+              card.innerHTML = `
+                <div>
+                  <div class="font-extrabold text-slate-900">${ch.name}</div>
+                  <div class="text-[11px] text-slate-600">${ch.role} (+${Math.round(ch.powerBonus * 100)}%)</div>
+                </div>
+                <button type="button" data-char-id="${ch.id}" class="char-action-btn py-1.5 px-2.5 rounded-lg font-extrabold text-[11px] cursor-pointer ${
+                  selected
+                    ? 'bg-blue-700 text-white'
+                    : unlocked
+                    ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                    : 'bg-cyan-600 hover:bg-cyan-500 text-white'
+                }">${btnLabel}</button>
+              `;
+              charContainer.appendChild(card);
+            });
+          }
+
+          const evContainer = document.getElementById('events-list-container');
+          if (evContainer) {
+            evContainer.innerHTML = '';
+            this.eventsCatalog.forEach((ev) => {
+              const claimed = this.playerAccount.claimedEvents.includes(ev.id);
+              const row = document.createElement('div');
+              row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs';
+              row.innerHTML = `
+                <div>
+                  <div class="font-extrabold text-slate-900">${ev.title}</div>
+                  <div class="text-[11px] text-slate-600">${ev.desc} · Reward: +${ev.rewardGold} Gold, +${ev.rewardDia} Dia</div>
+                </div>
+                <button type="button" data-event-id="${ev.id}" class="event-claim-btn px-3 py-1.5 rounded-lg font-extrabold text-[11px] cursor-pointer ${
+                  claimed
+                    ? 'bg-slate-200 text-slate-500 cursor-default'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                }">${claimed ? 'Claimed' : 'Claim'}</button>
+              `;
+              evContainer.appendChild(row);
+            });
+          }
+
+          document.querySelectorAll('.bat-action-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.batId;
+              const bat = this.batsCatalog.find((b) => b.id === id);
+              if (!bat) return;
+              if (this.playerAccount.unlockedBats.includes(id)) {
+                this.playerAccount.selectedBatId = id;
+                this.renderHubSections();
+              } else if (bat.priceDia > 0 && this.playerAccount.diamonds >= bat.priceDia) {
+                this.playerAccount.diamonds -= bat.priceDia;
+                this.playerAccount.unlockedBats.push(id);
+                this.playerAccount.selectedBatId = id;
+                this.renderHubSections();
+              } else if (bat.priceGold > 0 && this.playerAccount.gold >= bat.priceGold) {
+                this.playerAccount.gold -= bat.priceGold;
+                this.playerAccount.unlockedBats.push(id);
+                this.playerAccount.selectedBatId = id;
+                this.renderHubSections();
+              } else {
+                this.setFeedback('Insufficient Gold/Diamonds for this bat!', 'amber');
+              }
+            });
+          });
+
+          document.querySelectorAll('.char-action-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.charId;
+              const ch = this.charactersCatalog.find((c) => c.id === id);
+              if (!ch) return;
+              if (this.playerAccount.unlockedChars.includes(id)) {
+                this.playerAccount.selectedCharId = id;
+                this.renderHubSections();
+              } else if (ch.priceDia > 0 && this.playerAccount.diamonds >= ch.priceDia) {
+                this.playerAccount.diamonds -= ch.priceDia;
+                this.playerAccount.unlockedChars.push(id);
+                this.playerAccount.selectedCharId = id;
+                this.renderHubSections();
+              } else if (ch.priceGold > 0 && this.playerAccount.gold >= ch.priceGold) {
+                this.playerAccount.gold -= ch.priceGold;
+                this.playerAccount.unlockedChars.push(id);
+                this.playerAccount.selectedCharId = id;
+                this.renderHubSections();
+              } else {
+                this.setFeedback('Insufficient currency to unlock character!', 'amber');
+              }
+            });
+          });
+
+          document.querySelectorAll('.event-claim-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.eventId;
+              if (this.playerAccount.claimedEvents.includes(id)) return;
+              const ev = this.eventsCatalog.find((e) => e.id === id);
+              if (!ev) return;
+              this.playerAccount.claimedEvents.push(id);
+              this.playerAccount.gold += ev.rewardGold;
+              this.playerAccount.diamonds += ev.rewardDia;
+              this.sound.playBoundary(4);
+              this.renderHubSections();
+            });
+          });
+        }
+
+        renderHomeSquadPreview() {
+          const container = document.getElementById('home-squad-list');
+          if (!container) return;
+          container.innerHTML = '';
+          TEAMS.IND.batters.forEach((player, idx) => {
+            const chip = document.createElement('span');
+            chip.className = 'px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold';
+            chip.textContent = `${idx + 1}. ${player}`;
+            container.appendChild(chip);
+          });
+        }
+
+        openHomeScreen() {
+          const home = document.getElementById('home-screen');
+          if (home) home.classList.remove('hidden');
+          this.renderHomeSquadPreview();
+          this.renderHubSections();
+        }
+
+        closeHomeScreen() {
+          const home = document.getElementById('home-screen');
+          if (home) home.classList.add('hidden');
+        }
+
+        openTossModal() {
+          this.closeHomeScreen();
+          this.closeSetupModal();
+          this.tossState = { call: null, winner: null, decision: null };
+          this.applyTeamName(this.config.userTeamName);
+          const coin = document.getElementById('toss-coin-visual');
+          const status = document.getElementById('toss-status-text');
+          const callBtns = document.getElementById('toss-call-buttons');
+          const choiceBtns = document.getElementById('toss-choice-buttons');
+          const startWrap = document.getElementById('toss-start-wrap');
+          if (coin) coin.textContent = 'IND';
+          if (status) status.textContent = 'Select Heads or Tails to flip the coin';
+          if (callBtns) callBtns.classList.remove('hidden');
+          if (choiceBtns) choiceBtns.classList.add('hidden');
+          if (startWrap) startWrap.classList.add('hidden');
+          const modal = document.getElementById('toss-modal');
+          if (modal) modal.classList.remove('hidden');
+        }
+
+        closeTossModal() {
+          const modal = document.getElementById('toss-modal');
+          if (modal) modal.classList.add('hidden');
+        }
+
+        performToss(call) {
+          this.tossState.call = call;
+          const coinSide = Math.random() < 0.5 ? 'heads' : 'tails';
+          const playerWon = coinSide === call;
+          this.tossState.winner = playerWon ? 'IND' : 'AUS';
+
+          const coin = document.getElementById('toss-coin-visual');
+          const status = document.getElementById('toss-status-text');
+          const callBtns = document.getElementById('toss-call-buttons');
+          const choiceBtns = document.getElementById('toss-choice-buttons');
+          const startWrap = document.getElementById('toss-start-wrap');
+
+          if (coin) coin.textContent = coinSide.toUpperCase();
+          if (callBtns) callBtns.classList.add('hidden');
+
+          if (playerWon) {
+            if (status) {
+              status.textContent = `It's ${coinSide.toUpperCase()}! ${this.config.userTeamName} won the toss — choose Bat or Bowl.`;
+            }
+            if (choiceBtns) choiceBtns.classList.remove('hidden');
+            if (startWrap) startWrap.classList.add('hidden');
+          } else {
+            const aiChoice = this.config.startRole === 'bowl' ? 'bat' : 'bowl';
+            this.tossState.decision = aiChoice;
+            const oppName = this.getOpponentTeamName();
+            if (status) {
+              status.textContent = `It's ${coinSide.toUpperCase()}! ${oppName} won the toss and elected to ${aiChoice.toUpperCase()} first.`;
+            }
+            if (choiceBtns) choiceBtns.classList.add('hidden');
+            if (startWrap) startWrap.classList.remove('hidden');
+          }
+        }
+
+        finalizeTossAndStartMatch(playerDecision) {
+          let firstBattingTeam = 'IND';
+          if (this.tossState.winner === 'IND') {
+            firstBattingTeam = playerDecision === 'bowl' ? 'AUS' : 'IND';
+          } else {
+            firstBattingTeam = this.tossState.decision === 'bat' ? 'AUS' : 'IND';
+          }
+          this.config.startRole = firstBattingTeam === 'IND' ? 'bat' : 'bowl';
+          this.closeTossModal();
+          this.startNewMatch();
+        }
+
+        initFielders() {
+          const anglesDeg = [-125, -78, -36, 15, 55, 95, 138, 172, -160];
+          this.fielders = anglesDeg.map((deg, idx) => {
+            const rad = (deg * Math.PI) / 180;
+            const r = idx % 2 === 0 ? 0.82 : 0.62;
+            return {
+              id: idx,
+              baseAngle: rad,
+              baseRadiusRatio: r,
+              x: 0,
+              y: 0,
+              vx: 0,
+              vy: 0,
+              homeX: 0,
+              homeY: 0
+            };
+          });
+          this.repositionFieldersHome();
+        }
+
+        repositionFieldersHome() {
+          const maxR = Math.max(80, safeNum(this.boundaryRadius, 215));
+          const cx = safeNum(this.stadiumCenter.x, this.width * 0.5);
+          const cy = safeNum(this.stadiumCenter.y, this.height * 0.56);
+          for (const f of this.fielders) {
+            const dist = maxR * f.baseRadiusRatio;
+            f.homeX = cx + Math.cos(f.baseAngle) * dist;
+            f.homeY = cy + Math.sin(f.baseAngle) * dist * 0.72;
+            if (!this.chasingFielder || this.chasingFielder.id !== f.id) {
+              f.x = f.homeX;
+              f.y = f.homeY;
+              f.vx = 0;
+              f.vy = 0;
+            }
+          }
+        }
+
+        initInnings(inningsNum, targetRuns) {
+          this.inningsNumber = inningsNum;
+          this.targetRuns = targetRuns;
+
+          if (inningsNum === 1) {
+            this.battingTeamKey = this.config.startRole === 'bowl' ? 'AUS' : 'IND';
+          } else {
+            this.battingTeamKey = this.battingTeamKey === 'IND' ? 'AUS' : 'IND';
+          }
+          this.bowlingTeamKey = this.battingTeamKey === 'IND' ? 'AUS' : 'IND';
+
+          this.runs = 0;
+          this.wickets = 0;
+          this.ballsBowled = 0;
+          this.thisOverBalls = [];
+          this.matchOver = false;
+          this.awaitingNextBall = false;
+          this.autoNextTimer = 0;
+          this.chasingFielder = null;
+          this.particles = [];
+          this.repositionFieldersHome();
+          this.updateModeUI();
+          this.updateHUD();
+        }
+
+        updateModeUI() {
+          const battingControls = document.getElementById('batting-controls');
+          const bowlingControls = document.getElementById('bowling-controls');
+          const inningsBadge = document.getElementById('innings-badge');
+          const ord = this.inningsNumber === 1 ? '1st Innings' : '2nd Innings';
+          if (this.isPlayerBatting()) {
+            if (battingControls) battingControls.classList.remove('hidden');
+            if (bowlingControls) bowlingControls.classList.add('hidden');
+            if (inningsBadge) inningsBadge.textContent = `${ord} · ${this.config.userTeamName} Batting`;
+          } else {
+            if (battingControls) battingControls.classList.add('hidden');
+            if (bowlingControls) bowlingControls.classList.remove('hidden');
+            if (inningsBadge) inningsBadge.textContent = `${ord} · ${this.config.userTeamName} Bowling`;
+          }
+          this.syncBowlingLabels();
+        }
+
+        syncBowlingLabels() {
+          const lineEl = document.getElementById('bowl-line-label');
+          const typeEl = document.getElementById('bowl-type-label');
+          const lineObj = this.bowlingManual.lines[this.bowlingManual.lineIndex] || this.bowlingManual.lines[1];
+          const typeObj = DELIVERY_TYPES[this.bowlingManual.typeIndex] || DELIVERY_TYPES[0];
+          if (lineEl) lineEl.textContent = lineObj.label;
+          if (typeEl) typeEl.textContent = typeObj.label;
+        }
+
+        startNewMatch() {
+          this.closeHomeScreen();
+          this.closeRecapModal();
+          this.closeSetupModal();
+          this.closeTossModal();
+          this.applyTeamName(this.config.userTeamName);
+          this.initInnings(1, null);
+          this.prepareNextDelivery();
+          this.showCallout(this.isPlayerBatting() ? 'PLAY BALL!' : 'BOWL FIRST!', '#38bdf8');
+        }
+
+        prepareNextDelivery() {
+          if (this.matchOver) return;
+          this.awaitingNextBall = false;
+          this.autoNextTimer = 0;
+          this.chasingFielder = null;
+          this.repositionFieldersHome();
+
+          if (!this.isPlayerBatting()) {
+            const typeObj = DELIVERY_TYPES[this.bowlingManual.typeIndex] || DELIVERY_TYPES[0];
+            const lineObj = this.bowlingManual.lines[this.bowlingManual.lineIndex] || this.bowlingManual.lines[1];
+            this.currentDelivery = typeObj;
+            this.pitchSpot = {
+              x: safeNum(this.aimDir, 0) * 0.45,
+              y: lineObj.yNorm
+            };
+            this.phase = 'IDLE';
+            this.phaseTimer = 0;
+            this.resetBallToBowler();
+            const badge = document.getElementById('delivery-badge');
+            if (badge) {
+              badge.textContent = `${lineObj.label.toUpperCase()} · ${typeObj.label} · ${typeObj.kph} KPH`;
+              badge.style.color = typeObj.color;
+            }
+            this.setFeedback('Aim pitch with cursor/keys & click "Bowl Delivery" or press Space!');
+            this.updateHUD();
+            return;
+          }
+
+          let pool = DELIVERY_TYPES;
+          if (this.config.pitch === 'dry') {
+            pool = [DELIVERY_TYPES[4], DELIVERY_TYPES[2], DELIVERY_TYPES[3], DELIVERY_TYPES[0]];
+          } else if (this.config.pitch === 'flat') {
+            pool = [DELIVERY_TYPES[1], DELIVERY_TYPES[2], DELIVERY_TYPES[0], DELIVERY_TYPES[3]];
+          }
+
+          const idx = Math.floor(Math.random() * pool.length);
+          this.currentDelivery = pool[idx];
+
+          const spread = this.config.difficulty === 'legend' ? 0.52 : this.config.difficulty === 'pro' ? 0.38 : 0.25;
+          this.pitchSpot = {
+            x: (Math.random() * 2 - 1) * spread,
+            y: this.currentDelivery.id === 'yorker' ? 0.78 : this.currentDelivery.id === 'bouncer' ? 0.34 : 0.45 + Math.random() * 0.22
+          };
+
+          this.phase = 'BOWLING';
+          this.phaseTimer = 0;
+          this.resetBallToBowler();
+
+          const badge = document.getElementById('delivery-badge');
+          if (badge) {
+            badge.textContent = `${this.currentDelivery.label} · ${this.currentDelivery.kph} KPH`;
+            badge.style.color = this.currentDelivery.color;
+          }
+          this.setFeedback('Watch the pitch marker & time your swing!');
+          this.updateHUD();
+        }
+
+        launchManualDelivery() {
+          if (this.matchOver || this.isPlayerBatting() || this.phase !== 'IDLE') return;
+          const typeObj = DELIVERY_TYPES[this.bowlingManual.typeIndex] || DELIVERY_TYPES[0];
+          const lineObj = this.bowlingManual.lines[this.bowlingManual.lineIndex] || this.bowlingManual.lines[1];
+          this.currentDelivery = typeObj;
+          this.pitchSpot = {
+            x: Math.max(-0.55, Math.min(0.55, safeNum(this.aimDir, 0) * 0.5)),
+            y: lineObj.yNorm
+          };
+          this.phase = 'BOWLING';
+          this.phaseTimer = 0;
+          this.resetBallToBowler();
+          this.setFeedback(`Bowled ${lineObj.label} (${typeObj.label})!`);
+        }
+
+        resetBallToBowler() {
+          const bowlerPt = this.getPitchScreenPoint(0, 0.05);
+          this.ball.x = safeNum(bowlerPt.x, this.width * 0.5);
+          this.ball.y = safeNum(bowlerPt.y, this.height * 0.35);
+          this.ball.z = 22;
+          this.ball.vx = 0;
+          this.ball.vy = 0;
+          this.ball.vz = 0;
+          this.ball.bounced = false;
+          this.ball.hitByBat = false;
+          this.ball.trail = [];
+        }
+
+        getPitchScreenPoint(xNorm, yNorm) {
+          const safeX = safeNum(xNorm, 0);
+          const safeY = safeNum(yNorm, 0.5);
+          const cx = safeNum(this.stadiumCenter.x, this.width * 0.5);
+          const topY = safeNum(this.stadiumCenter.y, this.height * 0.56) - 68;
+          const botY = safeNum(this.stadiumCenter.y, this.height * 0.56) + 54;
+          const y = topY + (botY - topY) * safeY;
+          const halfWidthAtY = 14 + safeY * 16;
+          const x = cx + safeX * halfWidthAtY;
+          return { x: safeNum(x, cx), y: safeNum(y, topY) };
+        }
+
+        stadiumToScreen(sx, sy) {
+          const cx = safeNum(this.stadiumCenter.x, this.width * 0.5);
+          const cy = safeNum(this.stadiumCenter.y, this.height * 0.56);
+          const dx = safeNum(sx, cx) - cx;
+          const dy = safeNum(sy, cy) - cy;
+          return {
+            x: cx + dx,
+            y: cy + dy * 0.72
+          };
+        }
+
+        triggerBatSwing(loft = false) {
+          if (this.matchOver || !this.isPlayerBatting()) return;
+          this.sound.ensureContext();
+          if (this.batSwing.active) return;
+
+          this.batSwing.active = true;
+          this.batSwing.timer = 0;
+          this.batSwing.duration = Math.max(0.12, 0.24 / Math.max(0.6, this.playerAccount.sensSwing || 1.0));
+          this.batSwing.loft = Boolean(loft);
+          this.batSwing.aimDir = safeNum(this.aimDir, 0);
+          this.batSwing.hasConnected = false;
+        }
+
+        evaluateBatConnection() {
+          if (!this.batSwing.active || this.batSwing.hasConnected || this.ball.hitByBat) return;
+          const batterPt = this.getPitchScreenPoint(0, 0.94);
+          const dx = Math.abs(safeNum(this.ball.x, batterPt.x) - batterPt.x);
+          const dy = Math.abs(safeNum(this.ball.y, batterPt.y) - batterPt.y);
+
+          const sweetSpot = this.config.difficulty === 'legend' ? 28 : this.config.difficulty === 'pro' ? 36 : 46;
+          if (dx <= sweetSpot + 18 && dy <= sweetSpot + 14) {
+            this.batSwing.hasConnected = true;
+            this.ball.hitByBat = true;
+            this.phase = 'BALL_IN_PLAY';
+
+            const distError = Math.hypot(dx, dy);
+            const timingQuality = Math.max(0.25, 1 - distError / (sweetSpot + 24));
+            const power = (0.45 + timingQuality * 0.65) * (this.batSwing.loft ? 1.22 : 0.92) * this.getEvoMultiplier();
+            const aim = this.batSwing.aimDir;
+
+            const speed = (270 + power * 255) * (this.width / 820);
+            const angle = -Math.PI / 2 + aim * 1.08 + (Math.random() - 0.5) * 0.14;
+
+            this.ball.vx = Math.cos(angle) * speed;
+            this.ball.vy = Math.sin(angle) * speed * 0.82;
+            this.ball.vz = this.batSwing.loft ? 175 + power * 155 : 45 + power * 55;
+            this.ball.bounced = false;
+
+            this.sound.playBatHit(power);
+            this.spawnParticles(this.ball.x, this.ball.y, '#fde047', 12);
+
+            if (timingQuality > 0.78) {
+              this.setFeedback(this.batSwing.loft ? 'HUGE LOFTED CONNECTION!' : 'CRISP TIMING DRIVE!');
+            } else {
+              this.setFeedback('Bat connected! Watch the outfield...');
+            }
+          }
+        }
+
+        simulateAIBatterHit() {
+          if (this.ball.hitByBat || this.phase !== 'BOWLING') return;
+          const batterPt = this.getPitchScreenPoint(0, 0.94);
+          const dy = Math.abs(safeNum(this.ball.y, batterPt.y) - batterPt.y);
+          if (dy > 16) return;
+
+          this.ball.hitByBat = true;
+          const diffWicketChance = this.config.difficulty === 'legend' ? 0.34 : this.config.difficulty === 'pro' ? 0.25 : 0.17;
+          const isYorker = this.currentDelivery.id === 'yorker';
+          const chance = isYorker ? diffWicketChance + 0.12 : diffWicketChance;
+
+          if (Math.random() < chance) {
+            this.phase = 'DEAD_BALL';
+            this.sound.playWicket();
+            this.spawnParticles(batterPt.x, batterPt.y, '#fb7185', 18);
+            this.recordBallOutcome('W', 0, true, 'CLEAN BOWLED! WICKET FOR IND!');
+            return;
+          }
+
+          this.phase = 'BALL_IN_PLAY';
+          const loft = Math.random() < 0.35;
+          const aim = (Math.random() * 2 - 1) * 0.85;
+          const speed = (220 + Math.random() * 190) * (this.width / 820);
+          const angle = -Math.PI / 2 + aim * 1.05;
+          this.ball.vx = Math.cos(angle) * speed;
+          this.ball.vy = Math.sin(angle) * speed * 0.82;
+          this.ball.vz = loft ? 155 + Math.random() * 110 : 40 + Math.random() * 40;
+          this.sound.playBatHit(0.75);
+          this.spawnParticles(this.ball.x, this.ball.y, '#fde047', 10);
+        }
+
+        handleBallPassedBatter() {
+          if (!this.isPlayerBatting()) {
+            this.phase = 'DEAD_BALL';
+            this.sound.playWicket();
+            this.recordBallOutcome('W', 0, true, 'BOWLED! WICKET FOR INDIA!');
+            return;
+          }
+
+          const batterPt = this.getPitchScreenPoint(0, 0.94);
+          const dx = Math.abs(safeNum(this.ball.x, batterPt.x) - batterPt.x);
+          const keeperZone = this.config.difficulty === 'legend' ? 22 : this.config.difficulty === 'pro' ? 28 : 36;
+
+          if (dx < keeperZone && Math.random() < 0.42) {
+            this.phase = 'DEAD_BALL';
+            this.sound.playWicket();
+            this.spawnParticles(batterPt.x, batterPt.y, '#fb7185', 18);
+            this.recordBallOutcome('W', 0, true, 'BOWLED! Timber disturbed!');
+          } else {
+            this.phase = 'DEAD_BALL';
+            this.recordBallOutcome('0', 0, false, 'Dot ball — missed the strike zone.');
+          }
+        }
+
+        update(dt) {
+          const clampedDt = Math.min(0.05, Math.max(0.001, safeNum(dt, 0.016)));
+
+          if (this.calloutTimer > 0) {
+            this.calloutTimer -= clampedDt;
+            if (this.calloutTimer <= 0) {
+              const banner = document.getElementById('callout-banner');
+              if (banner) {
+                banner.classList.add('opacity-0', '-translate-y-2');
+              }
+            }
+          }
+
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx * clampedDt;
+            p.y += p.vy * clampedDt;
+            p.vy += 260 * clampedDt;
+            p.life -= clampedDt;
+            if (p.life <= 0) {
+              this.particles.splice(i, 1);
+            }
+          }
+
+          if (this.batSwing.active) {
+            this.batSwing.timer += clampedDt;
+            this.evaluateBatConnection();
+            if (this.batSwing.timer >= this.batSwing.duration) {
+              this.batSwing.active = false;
+            }
+          }
+
+          if (this.phase === 'BOWLING') {
+            this.phaseTimer += clampedDt;
+            const pitchPt = this.getPitchScreenPoint(this.pitchSpot.x, this.pitchSpot.y);
+            const batterPt = this.getPitchScreenPoint(0, 0.94);
+
+            const diffMult = this.config.difficulty === 'legend' ? 1.16 : this.config.difficulty === 'pro' ? 1.0 : 0.86;
+            const travelDuration = Math.max(0.42, (0.78 / this.currentDelivery.speed) / diffMult);
+            const t = Math.min(1, this.phaseTimer / travelDuration);
+
+            if (!this.ball.bounced) {
+              const bounceT = Math.max(0.25, Math.min(0.82, this.pitchSpot.y));
+              if (t < bounceT) {
+                const u = t / bounceT;
+                const startPt = this.getPitchScreenPoint(0, 0.05);
+                this.ball.x = startPt.x + (pitchPt.x - startPt.x) * u;
+                this.ball.y = startPt.y + (pitchPt.y - startPt.y) * u;
+                this.ball.z = 22 * (1 - u) + 4 * u;
+              } else {
+                this.ball.bounced = true;
+                this.spawnParticles(pitchPt.x, pitchPt.y, '#fef08a', 5);
+              }
+            }
+
+            if (this.ball.bounced) {
+              const bounceT = Math.max(0.25, Math.min(0.82, this.pitchSpot.y));
+              const postU = Math.min(1, (t - bounceT) / Math.max(0.15, 1 - bounceT));
+              const swingOffset = this.currentDelivery.swing * 22 * postU;
+              this.ball.x = pitchPt.x + (batterPt.x - pitchPt.x) * postU + swingOffset;
+              this.ball.y = pitchPt.y + (batterPt.y - pitchPt.y) * postU;
+              const bounceHeight = 14 + this.currentDelivery.bounce * 24;
+              this.ball.z = Math.max(2, Math.sin(postU * Math.PI) * bounceHeight);
+            }
+
+            this.ball.trail.push({ x: this.ball.x, y: this.ball.y, z: this.ball.z });
+            if (this.ball.trail.length > 8) this.ball.trail.shift();
+
+            if (!this.isPlayerBatting()) {
+              this.simulateAIBatterHit();
+            }
+
+            if (t >= 1 && this.phase === 'BOWLING') {
+              this.handleBallPassedBatter();
+            }
+          } else if (this.phase === 'BALL_IN_PLAY') {
+            this.ball.x += this.ball.vx * clampedDt;
+            this.ball.y += this.ball.vy * clampedDt;
+            this.ball.z += this.ball.vz * clampedDt;
+            this.ball.vz -= 440 * clampedDt;
+
+            if (this.ball.z <= 0) {
+              this.ball.z = 0;
+              this.ball.vz = Math.abs(this.ball.vz) * 0.42;
+              this.ball.vx *= 0.84;
+              this.ball.vy *= 0.84;
+            }
+
+            this.ball.trail.push({ x: this.ball.x, y: this.ball.y, z: this.ball.z });
+            if (this.ball.trail.length > 10) this.ball.trail.shift();
+
+            const cx = safeNum(this.stadiumCenter.x, this.width * 0.5);
+            const cy = safeNum(this.stadiumCenter.y, this.height * 0.56);
+            const dx = this.ball.x - cx;
+            const dy = (this.ball.y - cy) / 0.72;
+            const distFromCenter = Math.hypot(dx, dy);
+
+            if (!this.chasingFielder && this.fielders.length > 0) {
+              let nearest = this.fielders[0];
+              let bestD = Math.hypot(nearest.x - this.ball.x, nearest.y - this.ball.y);
+              for (const f of this.fielders) {
+                const d = Math.hypot(f.x - this.ball.x, f.y - this.ball.y);
+                if (d < bestD) {
+                  bestD = d;
+                  nearest = f;
+                }
+              }
+              this.chasingFielder = nearest;
+            }
+
+            if (this.chasingFielder) {
+              const f = this.chasingFielder;
+              const toBallX = this.ball.x - f.x;
+              const toBallY = this.ball.y - f.y;
+              const len = Math.hypot(toBallX, toBallY) || 1;
+              const fielderSpeed = (this.config.difficulty === 'legend' ? 168 : this.config.difficulty === 'pro' ? 142 : 118) * (this.width / 820);
+              f.x += (toBallX / len) * fielderSpeed * clampedDt;
+              f.y += (toBallY / len) * fielderSpeed * clampedDt;
+
+              if (len < 16 && this.ball.z < 26) {
+                this.phase = 'DEAD_BALL';
+                const speedMag = Math.hypot(this.ball.vx, this.ball.vy);
+                const runsScored = speedMag > 260 ? 2 : speedMag > 140 ? 1 : 0;
+                this.recordBallOutcome(String(runsScored), runsScored, false, `Fielded cleanly! ${runsScored} run${runsScored === 1 ? '' : 's'}.`);
+                return;
+              }
+            }
+
+            if (distFromCenter >= safeNum(this.boundaryRadius, 215)) {
+              this.phase = 'DEAD_BALL';
+              if (this.ball.z > 14) {
+                this.sound.playBoundary(6);
+                this.spawnParticles(this.ball.x, this.ball.y, '#f59e0b', 24);
+                this.recordBallOutcome('6', 6, false, 'MAXIMUM! Into the stands for SIX!');
+              } else {
+                this.sound.playBoundary(4);
+                this.spawnParticles(this.ball.x, this.ball.y, '#38bdf8', 18);
+                this.recordBallOutcome('4', 4, false, 'BOUNDARY! Races away for FOUR!');
+              }
+              return;
+            }
+
+            const speedMag = Math.hypot(this.ball.vx, this.ball.vy);
+            if (speedMag < 24 && this.ball.z <= 1) {
+              this.phase = 'DEAD_BALL';
+              const runsScored = distFromCenter > safeNum(this.boundaryRadius, 215) * 0.55 ? 2 : 1;
+              this.recordBallOutcome(String(runsScored), runsScored, false, `Running between wickets — ${runsScored} run${runsScored === 1 ? '' : 's'}!`);
+            }
+          }
+
+          if (this.awaitingNextBall && !this.matchOver) {
+            this.autoNextTimer -= clampedDt;
+            const countEl = document.getElementById('next-ball-countdown');
+            if (countEl) {
+              countEl.textContent = `Next ball in ${Math.max(0.1, this.autoNextTimer).toFixed(1)}s`;
+            }
+            if (this.autoNextTimer <= 0) {
+              this.prepareNextDelivery();
+            }
+          }
+        }
+
+        recordBallOutcome(label, runsToAdd, isWicket, message) {
+          this.runs += safeNum(runsToAdd, 0);
+          if (isWicket) {
+            this.wickets += 1;
+          }
+          this.ballsBowled += 1;
+
+          this.thisOverBalls.push({ label, isWicket, runs: runsToAdd });
+          if (this.thisOverBalls.length > 6) {
+            this.thisOverBalls = this.thisOverBalls.slice(this.thisOverBalls.length - 6);
+          }
+
+          if (runsToAdd === 6) {
+            this.showCallout('SIX!', '#fbbf24');
+          } else if (runsToAdd === 4) {
+            this.showCallout('FOUR!', '#38bdf8');
+          } else if (isWicket) {
+            this.showCallout('WICKET!', '#fb7185');
+          }
+
+          this.setFeedback(message);
+          this.updateHUD();
+
+          const maxBalls = this.config.overs * 6;
+          const maxWickets = 10;
+          const targetReached = this.inningsNumber === 2 && this.targetRuns !== null && this.runs >= this.targetRuns;
+
+          if (targetReached || this.wickets >= maxWickets || this.ballsBowled >= maxBalls) {
+            this.matchOver = true;
+            this.awaitingNextBall = false;
+            setTimeout(() => this.handleInningsComplete(targetReached), 650);
+          } else {
+            this.awaitingNextBall = true;
+            this.autoNextTimer = 1.45;
+            if (this.ballsBowled % 6 === 0) {
+              this.thisOverBalls = [];
+            }
+          }
+        }
+
+        handleInningsComplete(targetReached) {
+          if (this.inningsNumber === 1) {
+            const setTarget = this.runs + 1;
+            const chasingTeam = this.battingTeamKey === 'IND' ? this.getOpponentTeamName() : this.config.userTeamName;
+            this.openRecapModal({
+              kicker: '1st Innings Complete',
+              title: `Target: ${setTarget} Runs`,
+              subtitle: `${chasingTeam} need ${setTarget} runs in ${this.config.overs} overs to win!`,
+              primaryLabel: 'Start 2nd Innings',
+              isFinal: false,
+              nextTarget: setTarget
+            });
+          } else {
+            const chasingWon = Boolean(targetReached);
+            const chasingTeamName = this.battingTeamKey === 'IND' ? this.config.userTeamName : this.getOpponentTeamName();
+            const defendingTeamName = this.battingTeamKey === 'IND' ? this.getOpponentTeamName() : this.config.userTeamName;
+            const winnerName = chasingWon ? chasingTeamName : defendingTeamName;
+            const marginText = chasingWon
+              ? `${chasingTeamName} won by ${10 - this.wickets} wickets!`
+              : `${defendingTeamName} won by ${Math.max(1, (this.targetRuns || 1) - 1 - this.runs)} runs!`;
+
+            this.playerAccount.gold += 350;
+            this.playerAccount.diamonds += 35;
+            this.renderHubSections();
+
+            this.openRecapModal({
+              kicker: 'Match Result',
+              title: `${winnerName} Wins!`,
+              subtitle: `${marginText} (+350 Gold, +35 Diamonds earned)`,
+              primaryLabel: 'Play Rematch',
+              isFinal: true,
+              nextTarget: null
+            });
+          }
+        }
+
+        openRecapModal({ kicker, title, subtitle, primaryLabel, isFinal, nextTarget }) {
+          const setText = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+          };
+          setText('recap-kicker', kicker);
+          setText('recap-title', title);
+          setText('recap-subtitle', subtitle);
+          setText('recap-runs', String(this.runs));
+          setText('recap-wickets', String(this.wickets));
+          setText('recap-overs', this.formatOvers(this.ballsBowled));
+
+          const primaryBtn = document.getElementById('btn-recap-primary');
+          if (primaryBtn) {
+            primaryBtn.textContent = primaryLabel;
+            primaryBtn.onclick = () => {
+              this.closeRecapModal();
+              if (isFinal) {
+                this.startNewMatch();
+              } else {
+                this.initInnings(2, nextTarget);
+                this.prepareNextDelivery();
+              }
+            };
+          }
+
+          const modal = document.getElementById('recap-modal');
+          if (modal) modal.classList.remove('hidden');
+        }
+
+        closeRecapModal() {
+          const modal = document.getElementById('recap-modal');
+          if (modal) modal.classList.add('hidden');
+        }
+
+        openSetupModal() {
+          this.pendingConfig = Object.assign({}, this.config);
+          const input = document.getElementById('setup-team-name');
+          if (input) input.value = this.config.userTeamName;
+          this.syncSetupButtons();
+          const modal = document.getElementById('setup-modal');
+          if (modal) modal.classList.remove('hidden');
+        }
+
+        closeSetupModal() {
+          const modal = document.getElementById('setup-modal');
+          if (modal) modal.classList.add('hidden');
+        }
+
+        syncSetupButtons() {
+          document.querySelectorAll('#setup-overs-group .setup-opt').forEach((btn) => {
+            const active = Number(btn.dataset.overs) === this.pendingConfig.overs;
+            btn.className = active
+              ? 'setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900'
+              : 'setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700';
+          });
+          document.querySelectorAll('#setup-pitch-group .setup-opt').forEach((btn) => {
+            const active = btn.dataset.pitch === this.pendingConfig.pitch;
+            btn.className = active
+              ? 'setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900'
+              : 'setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700';
+          });
+          document.querySelectorAll('#setup-diff-group .setup-opt').forEach((btn) => {
+            const active = btn.dataset.diff === this.pendingConfig.difficulty;
+            btn.className = active
+              ? 'setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900'
+              : 'setup-opt py-2 rounded-xl border-2 font-bold cursor-pointer border-slate-200 text-slate-700';
+          });
+        }
+
+        formatOvers(balls) {
+          const completedOvers = Math.floor(balls / 6);
+          const remBalls = balls % 6;
+          return `${completedOvers}.${remBalls}`;
+        }
+
+        updateHUD() {
+          const batTeam = TEAMS[this.battingTeamKey] || TEAMS.IND;
+          const bowlTeam = TEAMS[this.bowlingTeamKey] || TEAMS.AUS;
+          const batterName = batTeam.batters[this.wickets % batTeam.batters.length] || 'Batter';
+          const bowlerOverIdx = Math.floor(this.ballsBowled / 6);
+          const bowlerName = bowlTeam.bowlers[bowlerOverIdx % bowlTeam.bowlers.length] || 'Bowler';
+
+          const setText = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+          };
+
+          setText('hud-batting-team', batTeam.short);
+          setText('hud-score', `${this.runs}/${this.wickets}`);
+          setText('hud-overs', `(${this.formatOvers(this.ballsBowled)} Ov)`);
+          setText('hud-batter', batterName);
+          setText('hud-bowler', bowlerName);
+
+          const crr = this.ballsBowled > 0 ? (this.runs / (this.ballsBowled / 6)).toFixed(2) : '0.00';
+          setText('hud-crr', crr);
+
+          const targetPill = document.getElementById('hud-target-pill');
+          const rrrWrap = document.getElementById('hud-rrr-wrap');
+          if (this.inningsNumber === 2 && this.targetRuns !== null) {
+            const need = Math.max(0, this.targetRuns - this.runs);
+            const ballsLeft = Math.max(1, this.config.overs * 6 - this.ballsBowled);
+            const rrr = ((need / ballsLeft) * 6).toFixed(2);
+            if (targetPill) {
+              targetPill.classList.remove('hidden');
+              targetPill.textContent = `Need ${need} off ${Math.max(0, this.config.overs * 6 - this.ballsBowled)}`;
+            }
+            if (rrrWrap) {
+              rrrWrap.classList.remove('hidden');
+              setText('hud-rrr', rrr);
+            }
+          } else {
+            if (targetPill) targetPill.classList.add('hidden');
+            if (rrrWrap) rrrWrap.classList.add('hidden');
+          }
+
+          const pitchLabel = this.config.pitch === 'green' ? 'Green' : this.config.pitch === 'dry' ? 'Dry' : 'Flat';
+          const diffLabel = this.config.difficulty.charAt(0).toUpperCase() + this.config.difficulty.slice(1);
+          setText('hud-config-label', `${this.config.userTeamName} · ${this.config.overs} Ov · ${pitchLabel} · ${diffLabel}`);
+
+          const ballsContainer = document.getElementById('recent-balls');
+          if (ballsContainer) {
+            ballsContainer.innerHTML = '';
+            this.thisOverBalls.forEach((b) => {
+              const chip = document.createElement('span');
+              let cls = 'w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold ';
+              if (b.isWicket) {
+                cls += 'bg-rose-600 text-white';
+              } else if (b.runs === 6) {
+                cls += 'bg-amber-400 text-slate-950';
+              } else if (b.runs === 4) {
+                cls += 'bg-sky-400 text-slate-950';
+              } else if (b.runs > 0) {
+                cls += 'bg-emerald-500 text-white';
+              } else {
+                cls += 'bg-slate-700 text-slate-200';
+              }
+              chip.className = cls;
+              chip.textContent = b.label;
+              ballsContainer.appendChild(chip);
+            });
+          }
+
+          const countEl = document.getElementById('next-ball-countdown');
+          if (countEl && !this.awaitingNextBall) {
+            countEl.textContent = this.matchOver ? 'Innings Over' : this.isPlayerBatting() ? 'Ready to Bat' : 'Ready to Bowl';
+          }
+        }
+
+        setFeedback(msg) {
+          const el = document.getElementById('feedback-pill');
+          if (el) el.textContent = msg;
+        }
+
+        showCallout(text, colorHex = '#fbbf24') {
+          const banner = document.getElementById('callout-banner');
+          const label = document.getElementById('callout-text');
+          if (!banner || !label) return;
+          label.textContent = text;
+          label.style.color = colorHex;
+          label.style.borderColor = colorHex;
+          banner.classList.remove('opacity-0', '-translate-y-2');
+          banner.classList.add('opacity-100', 'translate-y-0');
+          this.calloutTimer = 1.15;
+        }
+
+        spawnParticles(x, y, color, count = 12) {
+          const px = safeNum(x, this.width * 0.5);
+          const py = safeNum(y, this.height * 0.5);
+          for (let i = 0; i < count; i++) {
+            const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+            const spd = 60 + Math.random() * 170;
+            this.particles.push({
+              x: px,
+              y: py,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 60,
+              life: 0.45 + Math.random() * 0.35,
+              color
+            });
+          }
+        }
+
+        draw() {
+          const ctx = this.ctx;
+          if (!ctx) return;
+          const w = Math.max(200, safeNum(this.width, 960));
+          const h = Math.max(200, safeNum(this.height, 540));
+
+          ctx.clearRect(0, 0, w, h);
+
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.45);
+          skyGrad.addColorStop(0, '#0c4a6e');
+          skyGrad.addColorStop(0.65, '#f59e0b');
+          skyGrad.addColorStop(1, '#fde68a');
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.ellipse(w * 0.5, h * 0.24, w * 0.52, h * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const crowdColors = ['#f97316', '#38bdf8', '#facc15', '#f43f5e', '#a3e635', '#ffffff'];
+          const rows = 4;
+          for (let r = 0; r < rows; r++) {
+            const ry = h * 0.14 + r * 11;
+            const count = 42;
+            for (let i = 0; i < count; i++) {
+              const rx = w * 0.08 + (i / (count - 1)) * (w * 0.84);
+              ctx.fillStyle = crowdColors[(r * 7 + i * 3) % crowdColors.length];
+              ctx.beginPath();
+              ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          const cx = safeNum(this.stadiumCenter.x, w * 0.5);
+          const cy = safeNum(this.stadiumCenter.y, h * 0.58);
+          const rx = Math.max(90, safeNum(this.boundaryRadius, 215));
+          const ry = Math.max(65, rx * 0.72);
+
+          const turfGrad = ctx.createRadialGradient(cx, cy - 20, 20, cx, cy, Math.max(60, rx * 1.15));
+          turfGrad.addColorStop(0, '#22c55e');
+          turfGrad.addColorStop(0.65, '#15803d');
+          turfGrad.addColorStop(1, '#14532d');
+          ctx.fillStyle = turfGrad;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx * 1.18, ry * 1.18, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx * 1.18, ry * 1.18, 0, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+          for (let band = -6; band <= 6; band++) {
+            if (Math.abs(band) % 2 === 0) {
+              ctx.fillRect(cx + band * 48, 0, 24, h);
+            }
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([7, 6]);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx * 0.48, ry * 0.48, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const pTop = this.getPitchScreenPoint(0, 0);
+          const pBot = this.getPitchScreenPoint(0, 1);
+          const pitchH = Math.max(40, pBot.y - pTop.y);
+
+          let pitchColor = '#84cc16';
+          if (this.config.pitch === 'dry') pitchColor = '#d97706';
+          else if (this.config.pitch === 'flat') pitchColor = '#eab308';
+
+          ctx.fillStyle = pitchColor;
+          drawRoundedRect(ctx, cx - 19, pTop.y - 6, 38, pitchH + 14, 6);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 16, pTop.y + 12);
+          ctx.lineTo(cx + 16, pTop.y + 12);
+          ctx.moveTo(cx - 18, pBot.y - 12);
+          ctx.lineTo(cx + 18, pBot.y - 12);
+          ctx.stroke();
+
+          this.drawStumps(ctx, cx, pTop.y + 6, 0.72);
+          this.drawStumps(ctx, cx, pBot.y - 4, 1.0);
+
+          if (!this.matchOver && (this.phase === 'BOWLING' || this.phase === 'IDLE')) {
+            const spotPt = this.getPitchScreenPoint(this.pitchSpot.x, this.pitchSpot.y);
+            ctx.strokeStyle = this.currentDelivery.color || '#facc15';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(spotPt.x, spotPt.y, 13, 7, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          const bowlTeam = TEAMS[this.bowlingTeamKey] || TEAMS.AUS;
+          this.fielders.forEach((f) => {
+            const fx = safeNum(f.x, cx);
+            const fy = safeNum(f.y, cy);
+            ctx.fillStyle = 'rgba(0,0,0,0.28)';
+            ctx.beginPath();
+            ctx.ellipse(fx, fy + 7, 7, 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = bowlTeam.primary;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          });
+
+          const batTeam = TEAMS[this.battingTeamKey] || TEAMS.IND;
+          const batterPt = this.getPitchScreenPoint(0, 0.94);
+          const bx = safeNum(batterPt.x, cx);
+          const by = safeNum(batterPt.y, cy + 50);
+
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.beginPath();
+          ctx.ellipse(bx, by + 9, 10, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = batTeam.primary;
+          ctx.beginPath();
+          ctx.arc(bx - 6, by, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(bx + 4, by - 2);
+          let swingAngle = -0.55;
+          if (this.batSwing.active) {
+            const p = Math.min(1, this.batSwing.timer / Math.max(0.05, this.batSwing.duration));
+            swingAngle = -0.85 + p * 1.95 + this.batSwing.aimDir * 0.35;
+          } else {
+            swingAngle = -0.55 + this.aimDir * 0.25;
+          }
+          ctx.rotate(swingAngle);
+
+          if (this.playerAccount.selectedBatId === 'evo-dragon' && this.playerAccount.evoBatLevel >= 4) {
+            ctx.shadowColor = this.playerAccount.evoBatLevel === 7 ? '#f43f5e' : '#38bdf8';
+            ctx.shadowBlur = 10;
+          }
+          ctx.fillStyle = this.playerAccount.selectedBatId === 'evo-dragon' ? '#f59e0b' : '#eab308';
+          drawRoundedRect(ctx, -3, -26, 6, 24, 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (this.isPlayerBatting() && !this.matchOver) {
+            const aimTargetX = bx + this.aimDir * 130;
+            const aimTargetY = by - 95;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(bx, by - 6);
+            ctx.lineTo(aimTargetX, aimTargetY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = this.batSwing.loft ? '#fbbf24' : '#34d399';
+            ctx.beginPath();
+            ctx.arc(aimTargetX, aimTargetY, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          this.drawBallAndTrail(ctx);
+
+          for (const p of this.particles) {
+            const alpha = Math.max(0, Math.min(1, p.life * 1.6));
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(safeNum(p.x, cx), safeNum(p.y, cy), 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        drawStumps(ctx, x, y, scale = 1) {
+          const sx = safeNum(x, this.width * 0.5);
+          const sy = safeNum(y, this.height * 0.5);
+          const h = 14 * scale;
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+          [-4 * scale, 0, 4 * scale].forEach((ox) => {
+            ctx.beginPath();
+            ctx.moveTo(sx + ox, sy);
+            ctx.lineTo(sx + ox, sy - h);
+            ctx.stroke();
+          });
+          ctx.strokeStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(sx - 4.5 * scale, sy - h);
+          ctx.lineTo(sx + 4.5 * scale, sy - h);
+          ctx.stroke();
+        }
+
+        drawBallAndTrail(ctx) {
+          const cx = safeNum(this.stadiumCenter.x, this.width * 0.5);
+          const cy = safeNum(this.stadiumCenter.y, this.height * 0.56);
+          const bx = safeNum(this.ball.x, cx);
+          const by = safeNum(this.ball.y, cy);
+          const bz = Math.max(0, safeNum(this.ball.z, 0));
+
+          for (let i = 0; i < this.ball.trail.length; i++) {
+            const tr = this.ball.trail[i];
+            if (!tr) continue;
+            const tx = safeNum(tr.x, bx);
+            const ty = safeNum(tr.y, by) - Math.max(0, safeNum(tr.z, 0)) * 0.65;
+            const ratio = (i + 1) / this.ball.trail.length;
+            ctx.fillStyle = `rgba(248, 113, 113, ${ratio * 0.35})`;
+            ctx.beginPath();
+            ctx.arc(tx, ty, Math.max(1.5, 5.5 * ratio), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(bx, by + 2, Math.max(2, 5.5 - bz * 0.02), Math.max(1.2, 3 - bz * 0.01), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const drawY = by - bz * 0.65;
+          const r = Math.max(3.5, 5.5 + bz * 0.02);
+          const ballGrad = ctx.createRadialGradient(bx - 1.5, drawY - 1.5, 0.8, bx, drawY, r);
+          ballGrad.addColorStop(0, '#fca5a5');
+          ballGrad.addColorStop(0.55, '#dc2626');
+          ballGrad.addColorStop(1, '#7f1d1d');
+
+          ctx.fillStyle = ballGrad;
+          ctx.beginPath();
+          ctx.arc(bx, drawY, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        handleResize() {
+          const container = this.canvas.parentElement;
+          if (!container) return;
+          const rect = container.getBoundingClientRect();
+          const w = Math.max(280, Math.floor(rect.width || 960));
+          const h = Math.max(260, Math.floor(rect.height || 540));
+          this.dpr = Math.min(2, window.devicePixelRatio || 1);
+
+          this.width = w;
+          this.height = h;
+          this.canvas.width = Math.floor(w * this.dpr);
+          this.canvas.height = Math.floor(h * this.dpr);
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+          this.stadiumCenter = {
+            x: w * 0.5,
+            y: h * 0.57
+          };
+          this.boundaryRadius = Math.max(85, Math.min(w * 0.42, h * 0.44));
+          this.repositionFieldersHome();
+          this.draw();
+        }
+
+        bindEvents() {
+          window.addEventListener('resize', () => this.handleResize());
+
+          const updateAimFromClientX = (clientX) => {
+            const rect = this.canvas.getBoundingClientRect();
+            if (!rect.width) return;
+            const norm = ((clientX - rect.left) / rect.width) * 2 - 1;
+            const sens = safeNum(this.playerAccount.sensAim, 1.0);
+            this.aimDir = Math.max(-1, Math.min(1, norm * sens));
+          };
+
+          this.canvas.addEventListener('mousemove', (e) => {
+            updateAimFromClientX(e.clientX);
+          });
+
+          this.canvas.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 0) {
+              updateAimFromClientX(e.touches[0].clientX);
+            }
+          }, { passive: true });
+
+          this.canvas.addEventListener('mousedown', (e) => {
+            updateAimFromClientX(e.clientX);
+            if (this.isPlayerBatting()) {
+              this.triggerBatSwing(e.shiftKey);
+            } else {
+              this.launchManualDelivery();
+            }
+          });
+
+          this.canvas.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length > 0) {
+              updateAimFromClientX(e.touches[0].clientX);
+            }
+            if (this.isPlayerBatting()) {
+              this.triggerBatSwing(false);
+            } else {
+              this.launchManualDelivery();
+            }
+          }, { passive: true });
+
+          window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName)) {
+              return;
+            }
+            const sens = safeNum(this.playerAccount.sensAim, 1.0);
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+              this.aimDir = Math.max(-1, this.aimDir - 0.18 * sens);
+            } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+              this.aimDir = Math.min(1, this.aimDir + 0.18 * sens);
+            } else if (e.code === 'Space') {
+              e.preventDefault();
+              if (this.isPlayerBatting()) {
+                this.triggerBatSwing(e.shiftKey);
+              } else {
+                this.launchManualDelivery();
+              }
+            } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+              if (this.isPlayerBatting()) {
+                this.triggerBatSwing(true);
+              }
+            }
+          });
+
+          document.getElementById('btn-shot-ground').addEventListener('click', () => this.triggerBatSwing(false));
+          document.getElementById('btn-shot-loft').addEventListener('click', () => this.triggerBatSwing(true));
+          document.getElementById('btn-aim-left').addEventListener('click', () => {
+            this.aimDir = Math.max(-1, this.aimDir - 0.35);
+          });
+          document.getElementById('btn-aim-center').addEventListener('click', () => {
+            this.aimDir = 0;
+          });
+          document.getElementById('btn-aim-right').addEventListener('click', () => {
+            this.aimDir = Math.min(1, this.aimDir + 0.35);
+          });
+
+          document.getElementById('btn-bowl-release').addEventListener('click', () => this.launchManualDelivery());
+          document.getElementById('btn-bowl-line').addEventListener('click', () => {
+            this.bowlingManual.lineIndex = (this.bowlingManual.lineIndex + 1) % this.bowlingManual.lines.length;
+            this.syncBowlingLabels();
+            this.prepareNextDelivery();
+          });
+          document.getElementById('btn-bowl-type').addEventListener('click', () => {
+            this.bowlingManual.typeIndex = (this.bowlingManual.typeIndex + 1) % DELIVERY_TYPES.length;
+            this.syncBowlingLabels();
+            this.prepareNextDelivery();
+          });
+
+          document.getElementById('btn-next-ball').addEventListener('click', () => {
+            if (!this.matchOver) {
+              this.prepareNextDelivery();
+            }
+          });
+
+          document.getElementById('btn-restart').addEventListener('click', () => this.startNewMatch());
+          document.getElementById('btn-home').addEventListener('click', () => this.openHomeScreen());
+          document.getElementById('btn-setup').addEventListener('click', () => this.openSetupModal());
+          document.getElementById('btn-home-setup').addEventListener('click', () => {
+            this.closeHomeScreen();
+            this.openSetupModal();
+          });
+          document.getElementById('btn-close-setup').addEventListener('click', () => this.closeSetupModal());
+          document.getElementById('btn-setup-toss').addEventListener('click', () => this.openTossModal());
+
+          document.getElementById('btn-sound').addEventListener('click', (e) => {
+            const on = this.sound.toggle();
+            e.currentTarget.textContent = on ? 'Sound: ON' : 'Sound: OFF';
+          });
+
+          const homeTeamInput = document.getElementById('home-team-name');
+          if (homeTeamInput) {
+            homeTeamInput.addEventListener('input', (e) => {
+              this.applyTeamName(e.target.value);
+              this.updateHUD();
+            });
+          }
+
+          document.querySelectorAll('#home-role-group .home-role-opt').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const role = btn.dataset.role === 'bowl' ? 'bowl' : 'bat';
+              this.config.startRole = role;
+              document.querySelectorAll('#home-role-group .home-role-opt').forEach((el) => {
+                const active = el.dataset.role === role;
+                el.className = active
+                  ? 'home-role-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900'
+                  : 'home-role-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-slate-200 text-slate-700';
+              });
+            });
+          });
+
+          document.getElementById('btn-start-match').addEventListener('click', () => {
+            this.sound.ensureContext();
+            this.openTossModal();
+          });
+
+          document.querySelectorAll('.hub-tab-btn').forEach((tabBtn) => {
+            tabBtn.addEventListener('click', () => {
+              const targetTab = tabBtn.dataset.hubTab;
+              document.querySelectorAll('.hub-tab-btn').forEach((b) => {
+                const isAdmin = b.dataset.hubTab === 'admin';
+                const active = b.dataset.hubTab === targetTab;
+                if (isAdmin) {
+                  b.className = active
+                    ? 'hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-700 text-white cursor-pointer'
+                    : 'hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-200 hover:bg-rose-200 cursor-pointer';
+                } else {
+                  b.className = active
+                    ? 'hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white cursor-pointer'
+                    : 'hub-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+                }
+              });
+
+              document.querySelectorAll('.hub-panel').forEach((panel) => {
+                if (panel.id === `hub-panel-${targetTab}`) {
+                  panel.classList.remove('hidden');
+                } else {
+                  panel.classList.add('hidden');
+                }
+              });
+            });
+          });
+
+          document.querySelectorAll('#home-match-mode-group .match-mode-opt').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.config.matchMode = btn.dataset.matchMode;
+              document.querySelectorAll('#home-match-mode-group .match-mode-opt').forEach((el) => {
+                const active = el.dataset.matchMode === this.config.matchMode;
+                el.className = active
+                  ? 'match-mode-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900'
+                  : 'match-mode-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-slate-200 text-slate-700';
+              });
+              this.applyTeamName(this.config.userTeamName);
+              this.syncAccountHUD();
+            });
+          });
+
+          document.getElementById('btn-upgrade-evo').addEventListener('click', () => {
+            if (this.playerAccount.evoBatLevel >= 7) return;
+            const cost = this.playerAccount.evoBatLevel * 80;
+            if (this.playerAccount.diamonds < cost) {
+              this.setFeedback(`Need ${cost} Diamonds to upgrade Evo Bat!`, 'amber');
+              return;
+            }
+            this.playerAccount.diamonds -= cost;
+            this.playerAccount.evoBatLevel += 1;
+            this.sound.playBoundary(6);
+            this.renderHubSections();
+          });
+
+          const sensAimSlider = document.getElementById('slider-sens-aim');
+          const sensSwingSlider = document.getElementById('slider-sens-swing');
+          if (sensAimSlider) {
+            sensAimSlider.addEventListener('input', (e) => {
+              this.playerAccount.sensAim = Number(e.target.value) || 1.0;
+              document.getElementById('sens-aim-val').textContent = `${this.playerAccount.sensAim.toFixed(2)}x`;
+            });
+          }
+          if (sensSwingSlider) {
+            sensSwingSlider.addEventListener('input', (e) => {
+              this.playerAccount.sensSwing = Number(e.target.value) || 1.0;
+              document.getElementById('sens-swing-val').textContent = `${this.playerAccount.sensSwing.toFixed(2)}x`;
+              this.batSwing.duration = Math.max(0.12, 0.24 / this.playerAccount.sensSwing);
+            });
+          }
+
+          document.getElementById('btn-create-guild').addEventListener('click', () => {
+            const gName = (document.getElementById('guild-name-input').value || '').trim();
+            const gTag = (document.getElementById('guild-tag-input').value || '').trim().toUpperCase();
+            if (gName) this.playerAccount.guildName = gName;
+            if (gTag) this.playerAccount.guildTag = gTag;
+            this.playerAccount.guildLevel += 1;
+            this.syncAccountHUD();
+          });
+
+          document.getElementById('btn-enable-fvf').addEventListener('click', () => {
+            const fUid = (document.getElementById('friend-uid-input').value || '').trim();
+            const fName = (document.getElementById('friend-name-input').value || '').trim();
+            if (fUid) this.config.friendUid = fUid;
+            if (fName) this.config.friendTeamName = fName;
+            this.config.matchMode = 'fvf';
+            document.querySelectorAll('#home-match-mode-group .match-mode-opt').forEach((el) => {
+              const active = el.dataset.matchMode === 'fvf';
+              el.className = active
+                ? 'match-mode-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-900'
+                : 'match-mode-opt py-2 px-2 rounded-xl border-2 text-xs font-extrabold cursor-pointer border-slate-200 text-slate-700';
+            });
+            this.applyTeamName(this.config.userTeamName);
+            this.syncAccountHUD();
+          });
+
+          document.getElementById('btn-admin-login').addEventListener('click', () => {
+            const pass = document.getElementById('admin-password-input').value;
+            const badge = document.getElementById('admin-auth-badge');
+            const loginBox = document.getElementById('admin-login-box');
+            const controlsBox = document.getElementById('admin-controls-box');
+            const msg = document.getElementById('admin-feedback-msg');
+            if (pass === 'Hellomy125') {
+              this.adminUnlocked = true;
+              badge.textContent = 'Authenticated';
+              badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-950 text-[11px] font-extrabold';
+              loginBox.classList.add('hidden');
+              controlsBox.classList.remove('hidden');
+              msg.textContent = 'Admin access granted! You can give items, currency, max Evo Bat, or switch any ID.';
+            } else {
+              msg.textContent = 'Invalid admin password!';
+            }
+          });
+
+          document.getElementById('btn-admin-login-id').addEventListener('click', () => {
+            if (!this.adminUnlocked) return;
+            const targetUid = (document.getElementById('admin-target-uid').value || '').trim();
+            const targetName = (document.getElementById('admin-login-player-name').value || '').trim();
+            if (targetUid) this.playerAccount.uid = targetUid;
+            if (targetName) this.playerAccount.name = targetName;
+            this.syncAccountHUD();
+            document.getElementById('admin-feedback-msg').textContent = `Logged into ID ${this.playerAccount.uid} (${this.playerAccount.name}).`;
+          });
+
+          document.getElementById('btn-admin-give-dia').addEventListener('click', () => {
+            if (!this.adminUnlocked) return;
+            this.playerAccount.diamonds += 5000;
+            this.renderHubSections();
+            document.getElementById('admin-feedback-msg').textContent = 'Added +5000 Diamonds to active account!';
+          });
+
+          document.getElementById('btn-admin-give-gold').addEventListener('click', () => {
+            if (!this.adminUnlocked) return;
+            this.playerAccount.gold += 25000;
+            this.renderHubSections();
+            document.getElementById('admin-feedback-msg').textContent = 'Added +25000 Gold to active account!';
+          });
+
+          document.getElementById('btn-admin-max-evo').addEventListener('click', () => {
+            if (!this.adminUnlocked) return;
+            this.playerAccount.evoBatLevel = 7;
+            this.playerAccount.selectedBatId = 'evo-dragon';
+            this.renderHubSections();
+            document.getElementById('admin-feedback-msg').textContent = 'Evo Dragon Blaze Bat upgraded to MAX Level 7!';
+          });
+
+          document.getElementById('btn-admin-max-rank').addEventListener('click', () => {
+            if (!this.adminUnlocked) return;
+            this.playerAccount.level = 99;
+            this.playerAccount.rank = 'Grandmaster';
+            this.syncAccountHUD();
+            document.getElementById('admin-feedback-msg').textContent = 'Set account to Level 99 & Grandmaster Rank!';
+          });
+
+          document.getElementById('btn-admin-unlock-all').addEventListener('click', () => {
+            if (!this.adminUnlocked) return;
+            this.playerAccount.unlockedBats = this.batsCatalog.map((b) => b.id);
+            this.playerAccount.unlockedChars = this.charactersCatalog.map((c) => c.id);
+            this.renderHubSections();
+            document.getElementById('admin-feedback-msg').textContent = 'Unlocked all Bats & Characters!';
+          });
+
+          document.getElementById('btn-toss-heads').addEventListener('click', () => {
+            this.sound.ensureContext();
+            this.performToss('heads');
+          });
+          document.getElementById('btn-toss-tails').addEventListener('click', () => {
+            this.sound.ensureContext();
+            this.performToss('tails');
+          });
+          document.getElementById('btn-toss-bat').addEventListener('click', () => {
+            this.finalizeTossAndStartMatch('bat');
+          });
+          document.getElementById('btn-toss-bowl').addEventListener('click', () => {
+            this.finalizeTossAndStartMatch('bowl');
+          });
+          document.getElementById('btn-toss-start-innings').addEventListener('click', () => {
+            this.finalizeTossAndStartMatch(this.config.startRole);
+          });
+
+          document.querySelectorAll('#setup-overs-group .setup-opt').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.pendingConfig.overs = Number(btn.dataset.overs) || 5;
+              this.syncSetupButtons();
+            });
+          });
+          document.querySelectorAll('#setup-pitch-group .setup-opt').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.pendingConfig.pitch = btn.dataset.pitch || 'green';
+              this.syncSetupButtons();
+            });
+          });
+          document.querySelectorAll('#setup-diff-group .setup-opt').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.pendingConfig.difficulty = btn.dataset.diff || 'pro';
+              this.syncSetupButtons();
+            });
+          });
+
+          document.getElementById('btn-apply-setup').addEventListener('click', () => {
+            const setupInput = document.getElementById('setup-team-name');
+            const teamNameVal = setupInput ? setupInput.value : this.config.userTeamName;
+            this.config = Object.assign({}, this.config, this.pendingConfig);
+            this.applyTeamName(teamNameVal);
+            this.startNewMatch();
+          });
+
+          document.getElementById('btn-recap-home').addEventListener('click', () => {
+            this.closeRecapModal();
+            this.openHomeScreen();
+          });
+        }
+
+        loop(now) {
+          const dt = (now - this.lastFrameTime) / 1000;
+          this.lastFrameTime = now;
+          this.update(dt);
+          this.draw();
+          requestAnimationFrame((t) => this.loop(t));
+        }
+
+        startLoop() {
+          this.lastFrameTime = performance.now();
+          requestAnimationFrame((t) => this.loop(t));
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        const game = new CricketGame();
+        game.startLoop();
+      });
+    })();
+  </script>
+</body>
+</html>
